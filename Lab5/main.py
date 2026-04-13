@@ -102,6 +102,7 @@ def update_period_graph(period, chart_type):
     elif chart_type == 'scatter':
         fig = px.scatter(dff, x='день', y='денна темп', size='опади розмір',
                          color='опади',
+                         color_continuous_scale='Portland_r',
                          title=f'Графік денної температури з кількістю опадів в {period}',
                          labels={'опади': 'Опади (м.м.)', 'день': 'День місяця', 'денна темп': 'Денна темп. (°C)'})
         fig.update_traces(marker=dict(sizemin=4))
@@ -112,19 +113,24 @@ def update_period_graph(period, chart_type):
     Input('analytics-chart-type', 'value')
 )
 def update_analytics_graph(chart_type):
+    sorted_periods = sorted(df['період'].unique())
     if chart_type == 'hist':
         fig = px.histogram(df, x='відхилення темп', nbins=15, 
                            title='Гістограма відхилення нічної температури від денної')
-        fig.update_layout(xaxis_title='Відхилення (°C)', yaxis_title='Кількість випадків')
+        max_abs = df['відхилення темп'].abs().max()
+        limit = max_abs + 1
+        fig.update_layout(xaxis_title='Відхилення (°C)', yaxis_title='Кількість випадків', xaxis=dict(range=[-limit, limit]))
         return fig
         
     elif chart_type == 'bar':
         cloud_counts = df.groupby(['період', 'категорія хмарності'], observed=True).size().reset_index(name='кількість днів')
-        fig = px.bar(cloud_counts, x='період', y='кількість днів', color='категорія хмарності',
+        cloud_counts['накопичено днів'] = cloud_counts.groupby('категорія хмарності')['кількість днів'].cumsum()
+        fig = px.bar(cloud_counts, x='період', y='накопичено днів', color='категорія хмарності',
                      title='Стовпчикова діаграма хмарності з накопиченням', 
-                     barmode='stack', 
-                     category_orders={'категорія хмарності': ['сонячний', 'мінлива хмарність', 'хмарний']})
-        fig.update_layout(xaxis_title='Місяць', yaxis_title='Кількість днів')
+                     barmode='group', 
+                     category_orders={'категорія хмарності': ['сонячний', 'мінлива хмарність', 'хмарний'],
+                                      'період': sorted_periods})
+        fig.update_layout(xaxis_title='Місяць', yaxis_title='Накопичена кількість днів')
         return fig
         
     elif chart_type == 'sunburst':
@@ -132,12 +138,17 @@ def update_analytics_graph(chart_type):
         cloud_counts = cloud_counts[cloud_counts['кількість днів'] > 0]
         fig = px.sunburst(cloud_counts, path=['період', 'категорія хмарності'], values='кількість днів',
                           title='Діаграма "сонячного вибуху" з розподілом днів')
+        
+        fig.update_traces(sort=False)
         return fig
         
     elif chart_type == 'pie':
         precip_days = df[df['є опади']].groupby('період').size().reset_index(name='кількість днів')
         fig = px.pie(precip_days, names='період', values='кількість днів', 
-                     title='Кругова діаграма з кількістю у місяці днів з опадами')
+                     title='Кругова діаграма з кількістю у місяці днів з опадами',
+                     category_orders={'період': sorted_periods})
+
+        fig.update_traces(sort=False)             
         return fig
     
 if __name__ == '__main__':

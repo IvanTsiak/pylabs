@@ -1,0 +1,15 @@
+import matplotlib.pyplot as plt
+
+fig = plt.figure()
+fig.suptitle('Title for all')
+ax1 = fig.add_subplot(2, 2, 1)
+ax2 = fig.add_subplot(2, 2, 2)
+ax3 = fig.add_subplot(2, 2, 3)
+ax1.text(1, 1.5, 'Plot 1')
+ax2.text(1, 1.5, 'Plot 2')
+ax3.text(1, 1.5, 'Plot 3')
+ax1.plot([1, 4, 3])
+ax2.plot([1, 2, 3])
+ax3.plot([1, 1, 3])
+fig.savefig('2.jpg')
+plt.show()
